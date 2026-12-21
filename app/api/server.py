@@ -1,15 +1,22 @@
-
-from fastapi import FastAPI
-from pydantic import BaseModel
-from app.agents.graph import appointment_graph
 from fastapi import FastAPI, Depends, HTTPException
+from pydantic import BaseModel
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+from app.agents.graph import appointment_graph
 from app.database.client import get_supabase_client
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
     title="MediAI Appointment Agent API",
     description="API for the MediAI LangGraph appointment assistant",
     version="1.0.0"
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Development only
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 security = HTTPBearer()
 
@@ -67,5 +74,8 @@ def chat(
     return {
         "success": True,
         "response": result["response"],
-        "specialty": result.get("specialty")
+        "specialty": result.get("specialty"),
+        "emergency_flag": result.get("emergency_flag", False),
+        "booking_status": result.get("booking_status", "not_booked"),
+        "missing_fields": result.get("missing_fields", [])
     }
